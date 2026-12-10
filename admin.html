@@ -21,6 +21,40 @@ button.p{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weigh
 .link{word-break:break-all;font-size:13px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;margin-top:10px}
 #st{font-size:14px;margin:8px 0;min-height:21px}
 #cnt{margin:0 0 10px}
+/* Escaneamento de plaquinhas */
+:root{--ok:#128a4f}@media(prefers-color-scheme:dark){:root{--ok:#4ade80}}
+.scanbar{grid-column:1/-1}
+.scanbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px 16px;border-radius:14px;border:1px solid var(--ac);background:var(--ac);color:var(--ac2);font-size:17px;font-weight:700;letter-spacing:.4px;box-shadow:0 8px 22px rgba(79,70,229,.28)}
+.scanbtn svg{width:24px;height:24px;flex:none}
+.scanbtn:active{transform:translateY(1px)}
+.scanbtn:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.scanbar p{text-align:center;margin:8px 0 0}
+.scanbar .row{justify-content:center;margin-top:10px}
+.banner{display:flex;flex-direction:column;gap:4px;align-items:flex-start;border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:14px}
+.banner.ok{background:rgba(18,138,79,.09);border-color:rgba(18,138,79,.5)}
+.banner.err{background:rgba(217,45,32,.08);border-color:rgba(217,45,32,.5)}
+.banner.lock{background:var(--bg);border-color:var(--bd)}
+.banner.ok>b{color:var(--ok)}.banner.err>b{color:var(--dg)}
+.librow{margin-top:0}
+.librow input{flex:1;min-width:150px}
+.librow button{flex:none}
+.banner span{font-size:13px;color:var(--mu);word-break:break-word}
+.banner .p{margin-top:6px}
+.idchip{display:inline-block;font-size:12px;color:var(--mu);background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:2px 10px;margin:-6px 0 6px}
+#det{scroll-margin-top:12px}
+#det.flash{animation:flashring .9s ease-out}
+@keyframes flashring{from{box-shadow:0 0 0 4px var(--ac)}to{box-shadow:0 0 0 0 transparent}}
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,8,14,.6)}
+.modal[hidden]{display:none}
+.scanbox{width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:16px}
+.scanhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.scanhead h2{margin:0}
+.x{border:none;background:transparent;font-size:24px;line-height:1;padding:4px 8px;color:var(--mu)}
+.scanvid{position:relative;aspect-ratio:1;background:#000;border-radius:12px;overflow:hidden;margin:12px 0}
+.scanvid[hidden]{display:none}
+.scanvid video{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox label{margin-top:4px}
+.scanbox .row{margin-top:10px}
 </style></head>
 <body><main>
 <h1>QR Dinâmico</h1>
@@ -33,17 +67,40 @@ button.p{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weigh
   <div class="row"><button class="p" id="conn">Conectar</button><button id="out">Esquecer token</button></div>
 </div>
 <div id="st"></div>
-<div class="grid" id="ui" hidden><div>
+<div class="grid" id="ui" hidden>
+  <div class="scanbar">
+    <button class="scanbtn" id="scan" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      <span>ESCANEAR PLAQUINHA</span>
+    </button>
+    <p class="mu">Leia o QR Code da plaquinha e edite o destino na hora.</p>
+    <div class="row"><button id="cfgbtn" type="button">Trocar token / conexão</button></div>
+  </div>
+  <div>
   <div class="card"><h2>Novo QR code</h2>
     <label>Nome</label><input id="n" maxlength="60" placeholder="Ex.: Cardápio">
     <label>URL de destino</label><input id="u" placeholder="https://..." inputmode="url">
     <div class="row"><button class="p" id="add">Criar</button></div></div>
-  <div class="card"><h2>Seus códigos</h2>
+  <div class="card"><h2>Códigos em edição</h2>
     <input id="q" type="search" placeholder="Buscar por nome, link ou código…" aria-label="Buscar QR codes">
     <p class="mu" id="cnt" hidden></p>
-    <div id="list"></div></div>
+    <div id="list"></div>
+    <label for="lib">Liberar um código existente para teste/edição</label>
+    <div class="row librow"><input id="lib" placeholder="Cole o código ou a URL (ex.: 7604o1)" autocomplete="off" spellcheck="false"><button id="libgo" type="button">Liberar</button></div>
+    <p class="mu">Os códigos vendidos ficam ocultos aqui e continuam funcionando. Nada é apagado do site.</p></div>
 </div><div><div class="card" id="det"></div></div></div>
 </main>
+<div class="modal" id="scanModal" hidden>
+  <div class="scanbox" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+    <div class="scanhead"><h2 id="scanTitle">Escanear plaquinha</h2><button class="x" id="scanClose" type="button" aria-label="Fechar">×</button></div>
+    <div class="scanvid" id="scanVid"><video id="cam" playsinline muted autoplay></video></div>
+    <p class="mu" id="scanHint">Aponte a câmera para o QR Code da plaquinha.</p>
+    <label for="scanUrl">Ou cole/digite a URL da plaquinha</label>
+    <input id="scanUrl" placeholder="https://…/?c=abc123" inputmode="url" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="p" id="scanGo" type="button">Buscar plaquinha</button></div>
+  </div>
+</div>
+<script type="module">window.qrLib=import('https://cdn.jsdelivr.net/npm/qr-scanner@1.4.2/qr-scanner.min.js').then(m=>m.default).catch(e=>{console.warn('Leitor de QR indisponível:',e);return null})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -54,6 +111,14 @@ const BASE=location.origin+location.pathname.replace(/[^/]*$/,'');
 const link=c=>BASE+'?c='+c.id;
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let codes=[],sha=null,sel=null,cfg=JSON.parse(localStorage.getItem('qrcfg')||'{}');
+let scanner=null,scanBusy=false,scanSession=0,lastScan=null,savedOk=null,notFound=null;
+// Bancada de trabalho: só estes IDs aparecem para edição neste navegador.
+// Os demais (vendidos) continuam no codes.json e seguem funcionando, mas ficam ocultos e somente leitura.
+let work=[];try{work=JSON.parse(localStorage.getItem('qrwork')||'[]')}catch(e){work=[]}
+const inWork=id=>work.includes(id);
+function saveWork(){try{localStorage.setItem('qrwork',JSON.stringify(work))}catch(e){}}
+function liberar(id){if(!inWork(id)){work.push(id);saveWork()}}
+function vender(id){work=work.filter(x=>x!==id);saveWork()}
 // pré-preenche a partir de usuario.github.io/repo/
 const host=location.hostname.match(/^(.+)\.github\.io$/),seg=location.pathname.split('/')[1];
 $('o').value=cfg.o||(host?host[1]:'');$('r').value=cfg.r||(host?(seg&&!seg.endsWith('.html')?seg:host[1]+'.github.io'):'');
@@ -80,9 +145,89 @@ $('conn').onclick=()=>run(async()=>{
   cfg={o:$('o').value.trim(),r:$('r').value.trim(),br:$('br').value.trim()||'main',t:$('t').value.trim()};
   if(!cfg.o||!cfg.r||!cfg.t)throw new Error('Preencha usuário, repositório e token');
   await load();localStorage.setItem('qrcfg',JSON.stringify(cfg));
-  $('cfg').hidden=true;$('ui').hidden=false;st('');render();
+  $('cfg').hidden=true;$('ui').hidden=false;st('');render();applyUrlLiberar();
 });
 $('out').onclick=()=>{localStorage.removeItem('qrcfg');location.reload()};
+/* ---- Escaneamento de plaquinhas ---- */
+const QR_SCANNER_URL='https://cdn.jsdelivr.net/npm/qr-scanner@1.4.2/qr-scanner.min.js';
+function scanHint(t,err){$('scanHint').textContent=t;$('scanHint').style.color=err?'var(--dg)':'var(--mu)'}
+function extractId(v){ // aceita URL completa com ?c=ID ou o próprio código
+  v=String(v||'').trim();if(!v)return '';
+  try{const c=new URL(v,location.href).searchParams.get('c');if(c)return c.trim()}catch(e){}
+  const m=v.match(/[?&]c=([^&#\s]+)/i);if(m){try{return decodeURIComponent(m[1]).trim()}catch(e){return m[1].trim()}}
+  if(/^[a-z0-9]{3,32}$/i.test(v))return v;
+  return '';
+}
+function stopScan(){
+  const s=scanner;scanner=null;
+  if(s){try{s.stop()}catch(e){}try{s.destroy()}catch(e){}}
+  const v=$('cam');if(v){try{v.pause()}catch(e){}v.srcObject=null}
+}
+function closeScan(){scanSession++;stopScan();$('scanModal').hidden=true;document.body.style.overflow='';try{$('scan').focus({preventScroll:true})}catch(e){}}
+function cameraFail(msg){$('scanVid').hidden=true;scanHint(msg,true)}
+async function openScan(){
+  const my=++scanSession;
+  scanBusy=false;$('scanModal').hidden=false;document.body.style.overflow='hidden';
+  $('scanUrl').value='';$('scanVid').hidden=false;scanHint('Solicitando acesso à câmera…');
+  const libPromise=window.qrLib||(window.qrLib=import(QR_SCANNER_URL).then(m=>m.default).catch(e=>{console.warn('Leitor de QR indisponível:',e);return null}));
+  const lib=await libPromise;
+  if(my!==scanSession||$('scanModal').hidden)return;
+  if(!lib||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return cameraFail('Câmera indisponível neste navegador. Cole ou digite a URL abaixo.');
+  try{
+    stopScan();
+    const s=new lib($('cam'),r=>onScan(r.data),{returnDetailedScanResult:true,preferredCamera:'environment',maxScansPerSecond:8,highlightScanRegion:true,highlightCodeOutline:true});
+    scanner=s;
+    await s.start();
+    if(my!==scanSession||$('scanModal').hidden){try{s.stop()}catch(e){}try{s.destroy()}catch(e){}if(scanner===s)scanner=null;return}
+    scanHint('Aponte a câmera para o QR Code da plaquinha.');
+  }catch(e){console.warn('Câmera:',e);if(my===scanSession){stopScan();cameraFail('Não foi possível abrir a câmera. Cole ou digite a URL abaixo.')}}
+}
+function onScan(value){
+  if(scanBusy)return;
+  const id=extractId(value);if(!id)return; // QR que não é de plaquinha: continua lendo
+  scanBusy=true;scanSession++;stopScan();$('scanModal').hidden=true;document.body.style.overflow='';
+  locateCode(id);
+}
+function locateCode(id){
+  const c=codes.find(x=>x.id===id)||codes.find(x=>x.id.toLowerCase()===id.toLowerCase());
+  notFound=null;savedOk=null;lastScan=null;$('q').value='';
+  if(!c){notFound=id;sel=null;render();st('Plaquinha "'+id+'" não está cadastrada.',true);focusDetail();return}
+  sel=c.id;lastScan=c.id;render();focusDetail();
+  if(inWork(c.id)){
+    st('Plaquinha identificada: '+c.name);
+    if(matchMedia('(pointer:fine)').matches&&$('en'))$('en').focus();
+  }else st('Plaquinha vendida/protegida: '+c.name+' — somente leitura. Toque em "Liberar para edição" se precisar alterar.');
+}
+function liberarCodigo(id){
+  const c=codes.find(x=>x.id===id)||codes.find(x=>x.id.toLowerCase()===String(id).toLowerCase());
+  if(!c){notFound=id;sel=null;render();st('Código "'+id+'" não existe no codes.json.',true);focusDetail();return}
+  liberar(c.id);sel=c.id;lastScan=c.id;savedOk=null;notFound=null;$('q').value='';
+  render();st('Código liberado para edição: '+c.name);focusDetail();
+}
+function applyUrlLiberar(){
+  const p=new URLSearchParams(location.search).get('liberar');if(!p)return;
+  try{const u=new URL(location.href);u.searchParams.delete('liberar');history.replaceState({},'',u)}catch(e){}
+  liberarCodigo(p);
+}
+$('libgo').onclick=()=>{
+  const id=extractId($('lib').value);
+  if(!id){st('Informe o código ou a URL completa da plaquinha.',true);return}
+  $('lib').value='';liberarCodigo(id);
+};
+$('lib').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('libgo').click()}});
+function focusDetail(){const D=$('det');D.scrollIntoView({behavior:'smooth',block:'start'});D.classList.remove('flash');void D.offsetWidth;D.classList.add('flash')}
+$('scan').onclick=openScan;
+$('cfgbtn').onclick=()=>{$('ui').hidden=true;$('cfg').hidden=false;st('');window.scrollTo({top:0,behavior:'smooth'})};
+$('scanClose').onclick=closeScan;
+$('scanModal').onclick=e=>{if(e.target===$('scanModal'))closeScan()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scanModal').hidden)closeScan()});
+$('scanGo').onclick=()=>{
+  const id=extractId($('scanUrl').value);
+  if(!id){scanHint('Informe a URL completa da plaquinha (com ?c=ID) ou o código.',true);return}
+  scanSession++;stopScan();$('scanModal').hidden=true;document.body.style.overflow='';locateCode(id);
+};
+$('scanUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('scanGo').click()}});
+/* ---- fim escaneamento ---- */
 function mtx(t){const q=qrcode(0,'M');q.addData(t);q.make();return{n:q.getModuleCount(),d:(r,c)=>q.isDark(r,c)}}
 function svgOf(t){const{n,d}=mtx(t),m=2,s=n+2*m;let p='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(d(r,c))p+=`M${c+m} ${r+m}h1v1h-1z`;
@@ -98,34 +243,60 @@ function pngOf(t,cb){const{n,d}=mtx(t),m=2,k=12,s=(n+2*m)*k,cv=document.createEl
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function render(){
   const term=norm($('q').value.trim());
-  const shown=codes.filter(c=>!term||norm(c.name+' '+c.url+' '+c.id).includes(term));
-  $('cnt').hidden=!term;
-  $('cnt').textContent=term?shown.length+' de '+codes.length+' código(s)':'';
-  $('list').innerHTML=shown.map(c=>`<div class="item ${c.id===sel?'on':''}" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><span>${esc(c.url)}</span></div>`).join('')||(codes.length?'<p class="mu">Nenhum QR code encontrado.</p>':'<p class="mu">Nenhum QR code ainda.</p>');
-  document.querySelectorAll('#list .item').forEach(e=>e.onclick=()=>{sel=e.dataset.id;render()});
+  const editable=codes.filter(c=>inWork(c.id));
+  const shown=editable.filter(c=>!term||norm(c.name+' '+c.url+' '+c.id).includes(term));
+  $('cnt').hidden=false;
+  $('cnt').textContent=(editable.length?shown.length+' de '+editable.length+' em edição':'Lista vazia')+' · '+(codes.length-editable.length)+' vendido(s) oculto(s) e protegido(s)';
+  $('list').innerHTML=shown.map(c=>`<div class="item ${c.id===sel?'on':''}" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><span>${esc(c.url)}</span></div>`).join('')||(editable.length?'<p class="mu">Nenhum QR code encontrado.</p>':'<p class="mu">Nenhum código liberado para edição. Libere um código abaixo, crie um novo ou escaneie uma plaquinha.</p>');
+  document.querySelectorAll('#list .item').forEach(e=>e.onclick=()=>{sel=e.dataset.id;notFound=null;render()});
   const c=codes.find(x=>x.id===sel),D=$('det');
-  if(!c){D.innerHTML='<h2>Pré-visualização</h2><p class="mu">Selecione ou crie um QR code.</p>';return}
-  D.innerHTML=`<h2>${esc(c.name)}</h2><div class="qr">${svgOf(link(c))}</div><div class="link">${esc(link(c))}</div>
-  <div class="row"><button id="cp">Copiar link</button><button id="dp">PNG</button><button id="ds">SVG</button></div>
-  <div class="row"><button id="d3">SVG p/ 3D (módulos)</button><button id="db">SVG p/ 3D (base)</button></div>
-  <p class="mu">Para impressão 3D: importe os dois SVGs, extrude a base (ex.: 1 mm) e os módulos por cima (ex.: 0,6 mm), em cores diferentes. 1 módulo = 1 mm; ajuste a escala no fatiador.</p>
-  <label>Destino atual</label><input id="eu" value="${esc(c.url)}"><label>Nome</label><input id="en" value="${esc(c.name)}" maxlength="60">
-  <div class="row"><button class="p" id="sv">Salvar alterações</button><button class="d" id="rm">Excluir</button></div>`;
+  if(!c){
+    D.innerHTML='<h2>Pré-visualização</h2>'+(notFound
+      ?`<div class="banner err"><b>Plaquinha não cadastrada</b><span>O código <code>${esc(notFound)}</code> não está em <code>codes.json</code>. Confira se a plaquinha pertence a este painel.</span><button class="p" id="again" type="button">Escanear outra plaquinha</button></div>`
+      :'<p class="mu">Selecione ou crie um QR code.</p>');
+    if($('again'))$('again').onclick=openScan;
+    return;
+  }
+  const edit=inWork(c.id);
+  const banner=!edit
+    ?`<div class="banner lock"><b>Vendido · somente leitura</b><span><b>${esc(c.name)}</b> (<code>${esc(c.id)}</code>) continua funcionando normalmente. O painel não deixa alterá-lo sem liberação.</span><button class="p" id="libsel" type="button">Liberar para edição</button></div>`
+    :savedOk===c.id
+      ?`<div class="banner ok"><b>Alterações salvas</b><span><b>${esc(c.name)}</b> agora aponta para ${esc(c.url)}</span><button class="p" id="again" type="button">Escanear outra plaquinha</button></div>`
+      :lastScan===c.id
+        ?`<div class="banner ok"><b>Plaquinha identificada</b><span>Código <code>${esc(c.id)}</code> · ${esc(c.name)}</span></div>`
+        :'';
+  const editBlock=edit
+    ?`<label>Nome da plaquinha</label><input id="en" value="${esc(c.name)}" maxlength="60">
+  <label>URL de destino</label><input id="eu" value="${esc(c.url)}" inputmode="url">
+  <div class="row"><button class="p" id="sv" type="button">Salvar alterações</button><button id="sell" type="button">Marcar como vendido</button><button class="d" id="rm" type="button">Excluir</button></div>`
+    :`<label>Destino atual</label><div class="link" style="margin-top:0">${esc(c.url)}</div>`;
+  D.innerHTML=`${banner}<h2>${esc(c.name)}</h2><span class="idchip">Código: ${esc(c.id)}</span>
+  ${editBlock}
+  <h2 style="margin-top:20px">Prévia e impressão</h2><div class="qr">${svgOf(link(c))}</div><div class="link">${esc(link(c))}</div>
+  <div class="row"><button id="cp" type="button">Copiar link</button><button id="dp" type="button">PNG</button><button id="ds" type="button">SVG</button></div>
+  <div class="row"><button id="d3" type="button">SVG p/ 3D (módulos)</button><button id="db" type="button">SVG p/ 3D (base)</button></div>
+  <p class="mu">Para impressão 3D: importe os dois SVGs, extrude a base (ex.: 1 mm) e os módulos por cima (ex.: 0,6 mm), em cores diferentes. 1 módulo = 1 mm; ajuste a escala no fatiador.</p>`;
   const slug=c.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||c.id;
+  if($('libsel'))$('libsel').onclick=()=>{liberar(c.id);lastScan=c.id;render();st('Código liberado para edição: '+c.name);focusDetail()};
+  if($('again'))$('again').onclick=openScan;
   $('cp').onclick=()=>navigator.clipboard.writeText(link(c)).then(()=>st('Link copiado'));
   $('dp').onclick=()=>pngOf(link(c),b=>dl('qr-'+slug+'.png',b));
   $('ds').onclick=()=>dl('qr-'+slug+'.svg',new Blob([svgOf(link(c))],{type:'image/svg+xml'}));
   $('d3').onclick=()=>dl('qr-'+slug+'-3d-modulos.svg',new Blob([svg3d(link(c))],{type:'image/svg+xml'}));
   $('db').onclick=()=>dl('qr-'+slug+'-3d-base.svg',new Blob([base3d(link(c))],{type:'image/svg+xml'}));
+  if(!edit)return;
   $('sv').onclick=()=>run(async()=>{const u=$('eu').value.trim(),n=$('en').value.trim();
-    if(!n||!ok(u))throw new Error('Nome e URL http(s) válidos, por favor');c.url=u;c.name=n;await save('Atualiza '+n);render()});
+    if(!n||!ok(u))throw new Error('Nome e URL http(s) válidos, por favor');c.url=u;c.name=n;await save('Atualiza '+n);
+    lastScan=c.id;savedOk=c.id;render();st('Alterações salvas: '+n);focusDetail()});
+  $('sell').onclick=()=>{if(!confirm('Marcar "'+c.name+'" como vendido?\n\nEle sai da lista de edição, mas continua funcionando normalmente.'))return;
+    vender(c.id);sel=null;notFound=null;savedOk=null;lastScan=null;render();st('Marcado como vendido. O código continua funcionando e ficou oculto no painel.')};
   $('rm').onclick=()=>run(async()=>{if(!confirm('Excluir? QR codes já impressos deixarão de funcionar.'))return;
-    codes=codes.filter(x=>x.id!==c.id);sel=null;await save('Remove '+c.name);render()});
+    codes=codes.filter(x=>x.id!==c.id);vender(c.id);sel=null;notFound=null;savedOk=null;lastScan=null;await save('Remove '+c.name);render()});
 }
 $('q').oninput=render;
 $('add').onclick=()=>run(async()=>{const n=$('n').value.trim(),u=$('u').value.trim();
   if(!n||!ok(u))throw new Error('Informe um nome e uma URL http(s) válida');
-  const c={id:Math.random().toString(36).slice(2,8),name:n,url:u};codes.unshift(c);sel=c.id;
-  await save('Adiciona '+n);$('n').value=$('u').value='';$('q').value='';render()});
+  const c={id:Math.random().toString(36).slice(2,8),name:n,url:u};codes.unshift(c);liberar(c.id);sel=c.id;
+  await save('Adiciona '+n);$('n').value=$('u').value='';$('q').value='';notFound=null;lastScan=null;savedOk=null;render()});
 if(cfg.t)$('conn').click();
 </script></body></html>
